@@ -16,6 +16,7 @@ view_with_comment_sql = """
 select 1 as id
 """
 
+
 class TestSemicolonInComment:
     @pytest.fixture(scope="class")
     def models(self):
