@@ -39,6 +39,7 @@ from impala.error import DatabaseError
 from impala.error import HttpError
 from impala.error import HiveServer2Error
 
+import sqlparse
 import json
 
 from dbt.adapters.impala.__version__ import version as ADAPTER_VERSION
@@ -48,6 +49,14 @@ DEFAULT_IMPALA_PORT = 21050
 DEFAULT_MAX_RETRIES = 3
 
 logger = AdapterLogger("Impala")
+
+
+def _split_sql_statements(sql: str) -> list[str]:
+    return [
+        stmt.strip()
+        for stmt in sqlparse.split(sql, strip_semicolon=True)
+        if sqlparse.format(stmt, strip_comments=True).strip()
+    ]
 
 
 @dataclass
@@ -375,7 +384,7 @@ class ImpalaConnectionManager(SQLConnectionManager):
             configuration = {"paramstyle": "format"}
             query_exception = None
             try:
-                statements = [stmt.strip() for stmt in sql.split(";") if stmt.strip()]
+                statements = _split_sql_statements(sql)
                 if len(statements) > 1:
                     logger.debug(
                         f"Detected multiple SQL statements ({len(statements)}), executing sequentially."
